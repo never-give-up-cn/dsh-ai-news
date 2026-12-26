@@ -1,0 +1,30 @@
+# AI 资讯 bundle layer: one Host plugin plus its Client half.
+#
+# The row carries only tunables. `sources` is intentionally left out so the
+# bundle's built-in catalogue applies; add it here to pin a custom list:
+#
+#   sources:
+#     - id: my-feed
+#       title: 我的订阅
+#       url: https://example.com/feed.xml
+#       group: media
+#       lang: zh
+#
+# Every other field falls back to the defaults documented in index.js.
+- insert:
+    - id: ai-news
+      name: '@local/dsh-ai-news'
+      config:
+        # Local time of the daily sweep.
+        dailyHour: 8
+        dailyMinute: 0
+        # A start older than this triggers a catch-up sweep; 0 always catches up.
+        staleHours: 6
+        # Newest items retained across restarts.
+        maxItems: 2000
+        # Per-source caps keep one verbose feed from crowding out the others.
+        perSourceLimit: 30
+        maxAgeDays: 14
+        # Per-source timeout and how many sources are fetched at once.
+        timeoutMs: 20000
+        concurrency: 6

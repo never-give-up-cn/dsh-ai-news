@@ -1,0 +1,68 @@
+{
+  "name": "@local/dsh-ai-news",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A left-sidebar AI news panel: collects the newest AI items from a catalogue of RSS/Atom sources once a day and lists them in the main column.",
+  "author": "chenyanhui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/never-give-up-cn/dsh-ai-news.git"
+  },
+  "bugs": {
+    "url": "https://github.com/never-give-up-cn/dsh-ai-news/issues"
+  },
+  "homepage": "https://github.com/never-give-up-cn/dsh-ai-news#readme",
+  "icon": "./icon.svg",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "test",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "keywords": [
+    "dsh",
+    "plugin",
+    "ai",
+    "news",
+    "rss",
+    "sidebar"
+  ],
+  "license": "MIT"
+}
