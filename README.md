@@ -117,17 +117,38 @@ Every field is optional; the defaults below apply when a row omits it.
   extraction.
 - `client.js` — the sidebar entry, the unread badge, the panel, and the preview.
 
+## Preview and reader mode
+
+The preview is an iframe inside the panel, not a right-sidebar Browser tab.
+The right sidebar renders its Session content only while the conversation
+panel is active (`RightbarRoot.tsx` gates visibility on
+`activePanelId === null`), so a Browser tab opened from the AI News panel
+would not be visible; the preview therefore lives inside the panel.
+
+A site that sends `X-Frame-Options` or a CSP `frame-ancestors` that excludes
+the panel cannot be embedded in an iframe by any means the browser allows.
+**Reader mode** covers that case: the Host fetches the page, extracts the
+article, and serves an inert document from its own origin, so the preview
+still works without opening an external browser. The toolbar labels it
+*Reader mode* and states the reason.
+
+Reader mode is **extraction, not a proxy**: site styling, comments, video, and
+anything behind a login are lost; text and image links are kept. It is for
+reading an article, not for using a site.
+
+Two properties keep it safe:
+
+- The Host fetches pages on the user's behalf, so the target guard refuses
+  `file:`, embedded credentials, and loopback or private addresses. DNS
+  rebinding remains a theoretical bypass.
+- The reader document is served from this application's origin, so its frame
+  sandbox has neither `allow-same-origin` nor `allow-scripts` — even a bug in
+  the sanitizer would not expose the application's DOM or storage.
+
 ## Notes and limits
 
 - The plugin reads the configured feeds and sends nothing else anywhere. It
   adds no model request and no tool.
-- The preview is an iframe inside the panel, not a right-sidebar Browser tab.
-  The right sidebar renders its Session content only while the conversation
-  panel is active (`RightbarRoot.tsx` gates visibility on
-  `activePanelId === null`), so a Browser tab opened from the AI News panel
-  would not be visible; the preview therefore lives inside the panel.
-- Some sites refuse embedding through `X-Frame-Options` or CSP, which leaves a
-  blank frame; the open-in-browser action is the way out.
 - Turning the bundle off removes the sidebar entry and the panel; the state
   file stays until you delete it.
 - `hn-ai` and `github-blog` occasionally answer with a 502 or drop the
@@ -135,27 +156,17 @@ Every field is optional; the defaults below apply when a row omits it.
 - The route is declared `auth: 'anonymous'` because the panel is served by the
   same Web server and calls it with a relative `fetch`; the handler enforces
   the same-origin check itself.
-- **Reader mode.** A site that sends `X-Frame-Options` or a CSP
-  `frame-ancestors` that excludes us cannot be embedded in an iframe by any
-  means the browser allows. When that happens the Host fetches the page,
-  extracts the article, and serves an inert document from its own origin, so
-  the preview still works without opening an external browser. The toolbar
-  labels it *Reader mode* and states the reason.
-- Reader mode is **extraction, not a proxy**: site styling, comments, video,
-  and anything behind a login are lost; text and image links are kept. It is
-  for reading an article, not for using a site.
-- The reader document is served from this application's origin, so its frame
-  sandbox has neither `allow-same-origin` nor `allow-scripts` — even a bug in
-  the sanitizer would not expose the application's DOM or storage.
-- The Host fetches pages on the user's behalf, so the target guard refuses
-  `file:`, embedded credentials, and loopback or private addresses. DNS
-  rebinding remains a theoretical bypass.
 
 ## Development
 
 ```sh
-node --test test/          # parser, store, trimming, config, and a live sweep
+node --test test/
 ```
 
-The live sweep in the test file hits the network and needs the sources to be
-reachable.
+`test/host.test.mjs` covers the feed reader, the store, per-source trimming,
+config normalization, and one live sweep. `test/reader.test.mjs` covers the
+target guard, the framing decision, and the sanitizer — including assertions
+that no script, no event handler, and no `javascript:` URL survives.
+
+The live sweep needs at least one source to answer, and the live reader test
+skips itself when the network is unreachable. Everything else runs offline.

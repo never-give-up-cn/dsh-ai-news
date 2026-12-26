@@ -86,15 +86,22 @@ git clone https://github.com/never-give-up-cn/dsh-ai-news.git
 - `lib/reader.js` — 阅读模式：目标校验（拒绝 `file:`、内嵌口令、回环与内网地址）、`X-Frame-Options` / CSP `frame-ancestors` 判定、白名单 HTML 清洗器、正文提取。
 - `client.js` — 侧栏入口、未读角标、面板与右侧预览。
 
+## 预览与阅读模式
+
+预览是面板内的 iframe，不是右侧栏的内置 Browser 标签页。右侧栏的会话内容只在会话面板激活时渲染（`RightbarRoot.tsx` 用 `activePanelId === null` 判断可见性），在“AI 资讯”面板上打开 Browser 标签页是看不见的，所以预览放在面板内部。
+
+站点用 `X-Frame-Options` 或 CSP `frame-ancestors` 拒绝内嵌时（TechCrunch、Wired、OpenAI News 等都是这样），iframe 里没有任何办法绕过——这是浏览器策略。**阅读模式**覆盖这种情况：Host 抓取该页、提取正文，从 DSH 自己的源返回一份**无脚本**的文档，预览照常显示，不需要打开外置浏览器。工具栏上的“阅读模式”标签会说明原因。
+
+阅读模式是**正文提取**，不是原样代理：会丢站点样式、评论、视频与需要登录的内容，图片和文字链接保留。它适合“读这篇文章”，不适合“用这个站点”。
+
+两点保证它的安全：
+
+- Host 会替用户抓取外网页面，因此目标校验拒绝了 `file:`、内嵌口令、回环与内网地址。DNS rebinding 仍是一个理论上的绕过面。
+- 阅读文档由 DSH 源提供，所以它的 iframe 沙箱**不含** `allow-same-origin` 也不含 `allow-scripts`——即使清洗器有疏漏，文档也拿不到本应用的 DOM 或存储。
+
 ## 说明与限制
 
 - 插件只读取配置的订阅源，不会把任何数据发往别处；不产生模型请求，也不注册工具。
-- 预览是面板内的 iframe，不是右侧栏的内置 Browser 标签页。右侧栏的会话内容只在会话面板激活时渲染（`RightbarRoot.tsx` 用 `activePanelId === null` 判断可见性），在“AI 资讯”面板上打开 Browser 标签页是看不见的，所以预览放在面板内部。
-- 部分站点通过 `X-Frame-Options` 或 CSP 禁止被内嵌，此时预览区为空白；工具栏的“在浏览器中打开”是这种情况下的出口。
-- **阅读模式**：站点拒绝内嵌时（TechCrunch、Wired、OpenAI News 等都是这样），iframe 里没有任何办法绕过——这是浏览器策略。此时 Host 会抓取该页、提取正文，从 DSH 自己的源返回一份**无脚本**的文档，预览照常显示，不需要打开外置浏览器。工具栏上的“阅读模式”标签会说明原因。
-- 阅读模式是**正文提取**，不是原样代理：会丢站点样式、评论、视频与需要登录的内容，图片和文字链接保留。它适合“读这篇文章”，不适合“用这个站点”。
-- 阅读文档由 DSH 源提供，所以它的 iframe 沙箱**不含** `allow-same-origin` 也不含 `allow-scripts`——即使清洗器有疏漏，文档也拿不到本应用的 DOM 或存储。
-- Host 会替用户抓取外网页面，因此目标校验拒绝了 `file:`、内嵌口令、回环与内网地址。DNS rebinding 仍是一个理论上的绕过面。
 - 关闭该 bundle 会移除侧栏入口和面板，已保存的文件会保留到你手动删除。
 - `hn-ai` 与 `github-blog` 偶尔返回 502 或断连。面板会标为失败，下次抓取自动重试。
 - 路由声明为 `auth: 'anonymous'`，因为面板由同一个 Web 服务提供、用相对路径 `fetch` 调用；同源校验由处理器自己执行。
@@ -102,7 +109,9 @@ git clone https://github.com/never-give-up-cn/dsh-ai-news.git
 ## 开发
 
 ```sh
-node --test test/          # 解析、存储、裁剪、配置，以及一次真实抓取
+node --test test/
 ```
 
-测试里的真实抓取需要网络可达。
+`test/host.test.mjs` 覆盖解析器、存储、按源裁剪、配置归一化，以及一次真实抓取。`test/reader.test.mjs` 覆盖目标校验、framing 判定与清洗器——包括“脚本、事件处理器、`javascript:` 都不残留”的断言。
+
+真实抓取需要至少一个源可达；真实页面的阅读测试在网络不可达时会自行跳过。其余测试离线可跑。
